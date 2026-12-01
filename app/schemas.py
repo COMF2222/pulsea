@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.utils import PHONE_CHARS_RE, NON_DIGITS_RE
+from app.utils import NON_DIGITS_RE, PHONE_CHARS_RE
 
 
 class PlanRead(BaseModel):
@@ -36,7 +36,9 @@ class ClientCreate(BaseModel):
         if not normalized:
             raise ValueError("Телефон не может быть пустым")
         if not PHONE_CHARS_RE.fullmatch(normalized):
-            raise ValueError("Телефон должен содержать только цифры и символы +, -, (, )")
+            raise ValueError(
+                "Телефон должен содержать только цифры и символы +, -, (, )"
+            )
         if not 10 <= len(NON_DIGITS_RE.sub("", normalized)) <= 15:
             raise ValueError("Телефон должен содержать от 10 до 15 цифр")
         return normalized

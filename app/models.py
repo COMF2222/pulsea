@@ -99,9 +99,7 @@ class Membership(Base):
 
 class Visit(Base):
     __tablename__ = "visits"
-    __table_args__ = (
-        Index("ix_visits_client_visited", "client_id", "visited_at"),
-    )
+    __table_args__ = (Index("ix_visits_client_visited", "client_id", "visited_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     client_id: Mapped[int] = mapped_column(

@@ -240,9 +240,7 @@ def test_missing_resources_return_404(api_client: TestClient) -> None:
 
 
 def test_search_clients_by_phone(api_client: TestClient) -> None:
-    first = create_client(
-        api_client, name="Первый", phone="8 (999) 111-22-33"
-    )
+    first = create_client(api_client, name="Первый", phone="8 (999) 111-22-33")
     create_client(api_client, name="Второй", phone="+7 (999) 444-55-66")
 
     exact = api_client.get("/clients", params={"phone": "+7 999 111-22-33"})

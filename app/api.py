@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -26,17 +28,18 @@ from app.services import (
 from app.utils import normalize_phone, phone_digits
 
 router = APIRouter()
+DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.get("/plans", response_model=list[PlanRead])
-def list_plans(db: Session = Depends(get_db)) -> list[Plan]:
+def list_plans(db: DbSession) -> list[Plan]:
     return list(db.scalars(select(Plan).order_by(Plan.id)).all())
 
 
 @router.get("/clients", response_model=list[ClientRead])
 def search_clients(
-    phone: str | None = Query(default=None, min_length=3, max_length=32),
-    db: Session = Depends(get_db),
+    db: DbSession,
+    phone: Annotated[str | None, Query(min_length=3, max_length=32)] = None,
 ) -> list[Client]:
     """Bonus: find clients by full or partial phone number."""
     statement = select(Client).order_by(Client.id)
@@ -46,9 +49,7 @@ def search_clients(
         if not digits:
             return []
         search_fragment = digits[-10:] if len(digits) >= 10 else digits
-        statement = statement.where(
-            Client.phone_normalized.contains(search_fragment)
-        )
+        statement = statement.where(Client.phone_normalized.contains(search_fragment))
 
     return list(db.scalars(statement).all())
 
@@ -60,7 +61,7 @@ def search_clients(
 )
 def create_client(
     payload: ClientCreate,
-    db: Session = Depends(get_db),
+    db: DbSession,
 ) -> Client:
     normalized_phone = normalize_phone(payload.phone)
     existing_id = db.scalar(
@@ -93,7 +94,7 @@ def create_client(
 
 
 @router.get("/clients/{client_id}", response_model=ClientDetail)
-def get_client(client_id: int, db: Session = Depends(get_db)) -> ClientDetail:
+def get_client(client_id: int, db: DbSession) -> ClientDetail:
     client = get_client_or_404(db, client_id)
     membership = get_active_membership(db, client.id)
     return ClientDetail(
@@ -116,7 +117,7 @@ def get_client(client_id: int, db: Session = Depends(get_db)) -> ClientDetail:
 def create_membership(
     client_id: int,
     payload: MembershipCreate,
-    db: Session = Depends(get_db),
+    db: DbSession,
 ) -> MembershipRead:
     client = get_client_or_404(db, client_id)
     plan = db.get(Plan, payload.plan_id)
@@ -137,7 +138,7 @@ def create_membership(
 )
 def create_visit(
     client_id: int,
-    db: Session = Depends(get_db),
+    db: DbSession,
 ) -> VisitCreated:
     client = get_client_or_404(db, client_id)
     visit, remaining_visits = record_visit(db, client)
@@ -150,7 +151,7 @@ def create_visit(
 
 
 @router.get("/clients/{client_id}/visits", response_model=list[VisitRead])
-def list_visits(client_id: int, db: Session = Depends(get_db)) -> list[Visit]:
+def list_visits(client_id: int, db: DbSession) -> list[Visit]:
     get_client_or_404(db, client_id)
     statement = (
         select(Visit)
